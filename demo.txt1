@@ -1,0 +1,204 @@
+Nice, this is a classic **GitHub → CodePipeline → CodeBuild → S3 (React app)** setup 👍
+Below is a **clean, complete README.md** you can drop directly into your repo. I fixed spelling, added missing steps, IAM permissions, and made the flow easy to follow.
+
+---
+
+# 🚀 CI/CD Deployment to Amazon S3 using AWS CodePipeline
+
+This guide explains how to deploy a **React / Node.js application** from **GitHub** to an **Amazon S3 bucket** using **AWS CodePipeline and CodeBuild**.
+
+Repository used:
+👉 [https://github.com/julien-muke/saas-landing-page.git](https://github.com/julien-muke/saas-landing-page.git)
+
+---
+
+## 🧱 Architecture Overview
+
+```
+GitHub Repo
+   ↓
+AWS CodePipeline
+   ↓
+AWS CodeBuild
+   ↓
+Amazon S3 (Static Website Hosting)
+```
+
+---
+
+## 📌 Prerequisites
+
+* AWS account
+* GitHub account
+* Node.js & React app
+* IAM permissions for:
+
+  * CodePipeline
+  * CodeBuild
+  * S3
+* GitHub repo access
+
+---
+
+## 🪣 Step 1: Create an S3 Bucket
+
+1. Go to **AWS Console → S3**
+2. Click **Create bucket**
+3. Enter a **unique bucket name**
+4. Select your **region**
+5. Uncheck **Block all public access**
+6. Acknowledge the warning
+7. Click **Create bucket**
+
+### Enable Static Website Hosting
+
+1. Open the bucket
+2. Go to **Properties**
+3. Scroll to **Static website hosting**
+4. Enable it
+5. Index document:
+
+   ```
+   index.html
+   ```
+
+---
+
+## 🔐 Step 2: Set S3 Bucket Policy (Public Access)
+
+Go to **Permissions → Bucket Policy** and add:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublicReadGetObject",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::YOUR_BUCKET_NAME/*"
+    }
+  ]
+}
+```
+
+Replace `YOUR_BUCKET_NAME` with your actual bucket name.
+
+---
+
+## 🔧 Step 3: Add `buildspec.yml` to the Repository
+
+Create a file called **`buildspec.yml`** in the root of the repo:
+
+```yaml
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 18
+    commands:
+      - npm install
+  build:
+    commands:
+      - npm run build
+artifacts:
+  files:
+    - '**/*'
+  base-directory: build
+```
+
+✅ This file tells CodeBuild how to build your React app.
+
+---
+
+## 🔁 Step 4: Create CodePipeline
+
+1. Go to **AWS Console → CodePipeline**
+2. Click **Create pipeline**
+3. Enter a **pipeline name**
+4. Click **Next**
+
+---
+
+## 🔗 Step 5: Connect to GitHub
+
+1. Choose **GitHub (Version 2)**
+2. Connect to GitHub
+3. Select:
+
+   * Repository: `saas-landing-page`
+   * Branch: `main` (or your working branch)
+4. Click **Next**
+
+---
+
+## 🏗 Step 6: Configure Build Stage
+
+1. Build provider: **AWS CodeBuild**
+2. Click **Create project**
+3. Project settings:
+
+   * Environment image: **Managed image**
+   * Runtime: **Node.js**
+   * Use default settings (do not change)
+4. Buildspec:
+
+   * Select **Use a buildspec file**
+5. Create the CodeBuild project
+6. Return to pipeline
+7. Select the created CodeBuild project
+8. Click **Next**
+
+📌 **Do NOT attach CodeBuild separately — it is linked through CodePipeline**
+
+---
+
+## ❌ Step 7: Skip Test Stage
+
+* Click **Skip test stage**
+* Confirm
+
+---
+
+## 🚀 Step 8: Deploy to S3
+
+1. Deploy provider: **Amazon S3**
+2. Select your **S3 bucket**
+3. Check:
+
+   * ✅ **Extract file before deploy**
+4. Click **Next**
+5. Review and click **Create pipeline**
+
+---
+
+## 📜 Step 9: Monitor Build & Deployment
+
+* Open the pipeline
+* Click **Build → View logs**
+* Monitor logs inside **AWS CodeBuild**
+* After success, all build files will be deployed to S3
+
+---
+
+## 🌍 Step 10: Access Your Application
+
+1. Go to **S3 → Bucket → Properties**
+2. Copy the **Static website endpoint**
+3. Open it in the browser 🎉
+
+---
+
+## ✅ Final Result
+
+* CI/CD pipeline automatically deploys your React app
+* Every GitHub push triggers a new deployment
+* App is publicly accessible via S3 static website hosting
+
+---
+
+
+
+---
